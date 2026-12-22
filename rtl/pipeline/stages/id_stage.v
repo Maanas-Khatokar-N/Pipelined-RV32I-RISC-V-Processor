@@ -16,7 +16,11 @@ module id_stage (
 
     output RegWrite, ALUSrc, MemRead, MemWrite, MemToReg,
     output Branch, Jump,
-    output [1:0] ALUOp
+    output [1:0] ALUOp,
+
+    // Debug read port
+    input [4:0] dbg_addr,
+    output [31:0] dbg_data
 );
 
     wire [6:0] opcode;
@@ -56,7 +60,10 @@ module id_stage (
         .write_en(wb_RegWrite),
 
         .read_data1(rf_read_data1),
-        .read_data2(rf_read_data2)
+        .read_data2(rf_read_data2),
+
+        .dbg_addr(dbg_addr),
+        .dbg_data(dbg_data)
     );
 
 

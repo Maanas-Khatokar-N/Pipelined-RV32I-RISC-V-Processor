@@ -537,7 +537,38 @@ Hazard detection and forwarding units are connected in the top module, but their
 
 ---
 
-## 17. Design Summary
+## 17. FPGA Ports
+
+`pipelined_top.v` has ports that let outside logic load a program, run it, and read the results.
+
+| Port | Direction | Meaning |
+| ---- | --------- | ------- |
+| `rst` | in | Active-high reset. May be asynchronous: `reset_sync.v` releases it on a clock edge |
+| `in_reset` | out | 1 while the core is in reset and the outside ports own the memories |
+| `imem_ext_*` | in/out | Read and write instruction memory (word index 0 to 255) |
+| `dmem_ext_*` | in/out | Read and write data memory (word index 0 to 255) |
+| `dbg_reg_addr`, `dbg_reg_data` | in/out | Read any register at any time |
+| `halted` | out | 1 after the program reaches `jal x0, 0` |
+| `dbg_pc` | out | PC in the IF stage |
+| `cycle_count` | out | Cycles since reset, frozen at halt |
+| `instret_count` | out | Retired instructions including the final `jal`, frozen at halt. Bubbles are not counted |
+
+Order of use:
+
+```text
+1. Hold rst = 1, write the program and its inputs
+2. Set rst = 0 and wait for halted = 1
+3. Read cycle_count, instret_count and registers (reset clears these)
+4. Set rst = 1 and read the results from data memory (reset keeps these)
+```
+
+The halt condition is detected in EX (`pc_src` is high and `pc_target` equals the PC in EX). The flag then moves with the instruction to WB, so when `halted` rises, every earlier store and register write is complete.
+
+Outside writes are ignored while the core is running.
+
+---
+
+## 18. Design Summary
 
 The final pipeline structure is:
 

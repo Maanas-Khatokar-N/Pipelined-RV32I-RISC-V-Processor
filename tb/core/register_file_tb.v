@@ -10,6 +10,7 @@ module register_file_tb;
     reg write_en;
 
     wire [31:0] read_data1, read_data2;
+    wire [31:0] dbg_data;
 
     register_file dut (
         clk,
@@ -20,7 +21,9 @@ module register_file_tb;
         write_data,
         write_en,
         read_data1,
-        read_data2
+        read_data2,
+        5'd7,           // debug port always shows x7
+        dbg_data
     );
 
     // Clock Generation
@@ -59,6 +62,7 @@ module register_file_tb;
         #5;
 
         $display("x7 = %d", read_data1);
+        $display("x7 (debug port) = %d", dbg_data);
 
         // Try writing to x0
         #10;

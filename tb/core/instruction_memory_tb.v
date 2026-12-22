@@ -6,8 +6,16 @@ module instruction_memory_tb;
     wire [31:0] inst;
 
     instruction_memory dut (
+        .clk(1'b0),
         .pc(pc),
-        .inst(inst)
+        .inst(inst),
+
+        // Outside port is tested in tb/programs/fpga_ports_tb.v
+        .ext_sel(1'b0),
+        .ext_we(1'b0),
+        .ext_addr(8'b0),
+        .ext_write_data(32'b0),
+        .ext_read_data()
     );
 
     initial begin

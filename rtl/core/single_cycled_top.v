@@ -70,8 +70,16 @@ module single_cycled_top (
     );
 
     instruction_memory inst_mem (
+        .clk(clk),
         .pc(pc),
-        .inst(inst)
+        .inst(inst),
+
+        // Outside port not used here
+        .ext_sel(1'b0),
+        .ext_we(1'b0),
+        .ext_addr(8'b0),
+        .ext_write_data(32'b0),
+        .ext_read_data()
     );
 
 
@@ -107,7 +115,11 @@ module single_cycled_top (
         .write_data(final_write_data),
         .write_en(RegWrite),
         .read_data1(read_data1),
-        .read_data2(read_data2)
+        .read_data2(read_data2),
+
+        // Debug port not used here
+        .dbg_addr(5'b0),
+        .dbg_data()
     );
 
     imm_gen get_imm (
@@ -153,7 +165,14 @@ module single_cycled_top (
         .MemWrite(MemWrite),
         .addr(alu_result),
         .write_data(read_data2),
-        .read_data(mem_rd_data)
+        .read_data(mem_rd_data),
+
+        // Outside port not used here
+        .ext_sel(1'b0),
+        .ext_we(1'b0),
+        .ext_addr(8'b0),
+        .ext_write_data(32'b0),
+        .ext_read_data()
     );
 
 

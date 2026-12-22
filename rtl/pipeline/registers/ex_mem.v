@@ -18,6 +18,8 @@ module ex_mem (
     input MemToReg_in,
     input Branch_in,
     input Jump_in,
+    input valid_in,
+    input halt_in,
 
 
     output reg [31:0] alu_result_out,
@@ -33,7 +35,9 @@ module ex_mem (
     output reg MemWrite_out,
     output reg MemToReg_out,
     output reg Branch_out,
-    output reg Jump_out
+    output reg Jump_out,
+    output reg valid_out,               // 0 = bubble
+    output reg halt_out                 // 1 = jump-to-self
 );
 
     always @(posedge clk or posedge rst) begin
@@ -51,6 +55,8 @@ module ex_mem (
             MemToReg_out <= 1'b0;
             Branch_out   <= 1'b0;
             Jump_out     <= 1'b0;
+            valid_out    <= 1'b0;
+            halt_out     <= 1'b0;
         end
 
         else if (!stall) begin
@@ -67,6 +73,8 @@ module ex_mem (
             MemToReg_out <= MemToReg_in;
             Branch_out   <= Branch_in;
             Jump_out     <= Jump_in;
+            valid_out    <= valid_in;
+            halt_out     <= halt_in;
         end
     end
 

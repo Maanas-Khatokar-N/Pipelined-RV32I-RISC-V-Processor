@@ -539,6 +539,8 @@ nop
 
 The instruction memory loads these values during simulation using `$readmemh`.
 
+Every program must end with `jal x0, 0` (`0000006f`). This stops the PC from running past the program and raises the `halted` output.
+
 ---
 
 ## Example Program

@@ -144,6 +144,7 @@ Pipelined-RV32I-RISC-V-Processor/
 │   │   ├── mux3_32.v
 │   │   ├── program_counter.v
 │   │   ├── register_file.v
+│   │   ├── reset_sync.v
 │   │   └── single_cycled_top.v
 │   │
 │   └── pipeline/
@@ -186,15 +187,19 @@ Pipelined-RV32I-RISC-V-Processor/
 │       ├── fibonacci_pipelined_tb.v
 │       ├── fibonacci_single_cycled_tb.v
 │       ├── forwarding_stress_tb.v
+│       ├── fpga_ports_tb.v
 │       ├── gcd_subtraction_tb.v
 │       └── max_array_tb.v
 │
 ├── sim/
+│   ├── lint_waivers.vlt
 │   └── scripts/
 │       ├── run_array_sum.sh
 │       ├── run_fibonacci.sh
 │       ├── run_forwarding_stress.sh
+│       ├── run_fpga_ports.sh
 │       ├── run_gcd_subtraction.sh
+│       ├── run_lint.sh
 │       └── run_max_array.sh
 │
 ├── .gitignore
@@ -252,6 +257,7 @@ The RTL is divided into reusable core blocks and pipelined processor blocks.
 | `program_counter.v`      | Holds the current instruction address                              |
 | `instruction_memory.v`   | Stores program instructions loaded from `.mem` files               |
 | `register_file.v`        | 32-register file with two read ports and one write port            |
+| `reset_sync.v`           | 2-flip-flop reset synchronizer                                     |
 | `imm_gen.v`              | Generates sign-extended immediates                                 |
 | `control_unit.v`         | Generates main control signals from opcode                         |
 | `alu_control.v`          | Generates ALU control signal using `ALUOp`, `funct3`, and `funct7` |
@@ -352,13 +358,9 @@ The processor is verified through individual module tests, top-level processor t
 | Load-use hazard   | Stall and bubble insertion after `LW`                                                  | PASS   |
 | Branch / Jump     | Taken branch and jump flushing                                                         | PASS   |
 | Program execution | Complete `.mem` programs running on the pipelined processor                            | PASS   |
+| FPGA ports        | All programs loaded, run and read back through the top-level ports only                | PASS   |
 
 <div align="center">
-
-<!-- 
-> Add verification output screenshot here later
-> Suggested path: `docs/images/test_results.png`
--->
 
 </div>
 

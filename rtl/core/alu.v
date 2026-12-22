@@ -21,7 +21,7 @@ module alu (
             AND: result = A & B;
             OR: result = A | B;
             XOR: result = A ^ B;
-            SLT: result = $signed(A) < $signed(B);
+            SLT: result = {31'b0, $signed(A) < $signed(B)};
             default: result = 32'bx;
         endcase
     end

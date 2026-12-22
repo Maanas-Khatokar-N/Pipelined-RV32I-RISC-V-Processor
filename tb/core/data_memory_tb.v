@@ -18,7 +18,14 @@ module data_memory_tb;
         .MemWrite(MemWrite),
         .addr(addr),
         .write_data(write_data),
-        .read_data(read_data)
+        .read_data(read_data),
+
+        // Outside port is tested in tb/programs/fpga_ports_tb.v
+        .ext_sel(1'b0),
+        .ext_we(1'b0),
+        .ext_addr(8'b0),
+        .ext_write_data(32'b0),
+        .ext_read_data()
     );
 
 

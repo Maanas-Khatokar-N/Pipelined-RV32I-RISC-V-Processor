@@ -1,0 +1,13 @@
+`verilator_config
+
+// Byte offset and out-of-range address bits are ignored: the memories are
+// word-based and wrap every 256 words.
+lint_off -rule UNUSEDSIGNAL -file "*/data_memory.v" -match "*'addr'*"
+lint_off -rule UNUSEDSIGNAL -file "*/instruction_memory.v" -match "*'pc'*"
+
+// Carried through EX/MEM for waveform debug only.
+lint_off -rule UNUSEDSIGNAL -file "*/pipelined_top.v" -match "*'ex_mem_*"
+
+// core_rst resets flip-flops asynchronously and also selects the memory port.
+// It is released by reset_sync, so using it as a mux select is safe.
+lint_off -rule SYNCASYNCNET -file "*/pipelined_top.v"

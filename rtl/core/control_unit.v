@@ -59,7 +59,10 @@ module control_unit (
                 RegWrite = 1;
                 Jump = 1;
             end
-            
+
+            // Unsupported opcodes keep the defaults and act as a NOP
+            default: ;
+
         endcase
 
     end

@@ -1,6 +1,52 @@
 module pipelined_top (
-    input clk, rst
+    input clk,
+    input rst,                          // active-high, may be asynchronous
+
+    // Outside port to instruction memory (owns it while the core is in reset)
+    input         imem_ext_we,
+    input  [7:0]  imem_ext_addr,        // word index
+    input  [31:0] imem_ext_write_data,
+    output [31:0] imem_ext_read_data,
+
+    // Outside port to data memory (owns it while the core is in reset)
+    input         dmem_ext_we,
+    input  [7:0]  dmem_ext_addr,        // word index
+    input  [31:0] dmem_ext_write_data,
+    output [31:0] dmem_ext_read_data,
+
+    // Debug read port to the register file (usable at any time)
+    input  [4:0]  dbg_reg_addr,
+    output [31:0] dbg_reg_data,
+
+    // Status
+    output            in_reset,         // 1 = outside ports own the memories
+    output reg        halted,           // stays 1 until the next reset
+    output     [31:0] dbg_pc,           // PC in the IF stage
+    output reg [31:0] cycle_count,      // cycles since reset, frozen at halt
+    output reg [31:0] instret_count     // instructions retired, frozen at halt
 );
+
+    // Reset for the whole core: asserts at once, releases on a clock edge
+    wire core_rst;
+
+    reset_sync RST_SYNC (
+        .clk(clk),
+        .rst_in(rst),
+        .rst_out(core_rst)
+    );
+
+    assign in_reset = core_rst;
+
+    // Valid bits follow each instruction so that bubbles are not counted.
+    // Halt bits follow a jump-to-self from EX to WB.
+    wire if_id_valid;
+    wire id_ex_valid;
+    wire ex_mem_valid;
+    wire mem_wb_valid;
+
+    wire ex_halt;
+    wire ex_mem_halt;
+    wire mem_wb_halt;
 
     wire stall;
     wire if_id_flush;
@@ -122,35 +168,43 @@ module pipelined_top (
     
     if_stage IF (
         .clk(clk),
-        .rst(rst),
+        .rst(core_rst),
         .stall(stall),
         .pc_src(pc_src),
         .pc_target(pc_target),
 
         .pc(pc),
         .pc_plus4(pc_plus4),
-        .inst(inst)
+        .inst(inst),
+
+        .ext_sel(core_rst),
+        .ext_we(imem_ext_we),
+        .ext_addr(imem_ext_addr),
+        .ext_write_data(imem_ext_write_data),
+        .ext_read_data(imem_ext_read_data)
     );
 
     if_id IF_ID (
         .clk(clk),
-        .rst(rst),
+        .rst(core_rst),
         .stall(stall),
         .flush(if_id_flush),
 
         .pc_in(pc),
         .pc_plus4_in(pc_plus4),
         .inst_in(inst),
+        .valid_in(1'b1),
 
 
         .pc_out(if_id_pc),
         .pc_plus4_out(if_id_pc_plus4),
-        .inst_out(if_id_inst)
+        .inst_out(if_id_inst),
+        .valid_out(if_id_valid)
     );
 
     id_stage ID (
         .clk(clk),
-        .rst(rst),
+        .rst(core_rst),
         
         .inst(if_id_inst),
 
@@ -176,12 +230,15 @@ module pipelined_top (
         .MemToReg(MemToReg),
         .Branch(Branch),
         .Jump(Jump),
-        .ALUOp(ALUOp)
+        .ALUOp(ALUOp),
+
+        .dbg_addr(dbg_reg_addr),
+        .dbg_data(dbg_reg_data)
     );
 
     id_ex ID_EX (
         .clk(clk),
-        .rst(rst),
+        .rst(core_rst),
         .stall(1'b0),
         .flush(id_ex_flush),
 
@@ -206,6 +263,7 @@ module pipelined_top (
         .Branch_in(Branch),
         .Jump_in(Jump),
         .ALUOp_in(ALUOp),
+        .valid_in(if_id_valid),
 
 
         .pc_out(id_ex_pc),
@@ -228,7 +286,8 @@ module pipelined_top (
         .MemToReg_out(id_ex_MemToReg),
         .Branch_out(id_ex_Branch),
         .Jump_out(id_ex_Jump),
-        .ALUOp_out(id_ex_ALUOp)
+        .ALUOp_out(id_ex_ALUOp),
+        .valid_out(id_ex_valid)
     );
 
     ex_stage EX (
@@ -257,9 +316,12 @@ module pipelined_top (
         .pc_src(pc_src)
     );
 
+    // jal x0, 0 (or any taken branch to itself) can never make progress again
+    assign ex_halt = pc_src && (pc_target == id_ex_pc);
+
     ex_mem EX_MEM (
         .clk(clk),
-        .rst(rst),
+        .rst(core_rst),
         .stall(1'b0),
 
         .alu_result_in(alu_result),
@@ -276,6 +338,8 @@ module pipelined_top (
         .MemToReg_in(id_ex_MemToReg),
         .Branch_in(id_ex_Branch),
         .Jump_in(id_ex_Jump),
+        .valid_in(id_ex_valid),
+        .halt_in(ex_halt),
 
 
         .alu_result_out(ex_mem_alu_result),
@@ -291,7 +355,9 @@ module pipelined_top (
         .MemWrite_out(ex_mem_MemWrite),
         .MemToReg_out(ex_mem_MemToReg),
         .Branch_out(ex_mem_Branch),
-        .Jump_out(ex_mem_Jump)
+        .Jump_out(ex_mem_Jump),
+        .valid_out(ex_mem_valid),
+        .halt_out(ex_mem_halt)
     );
 
     mem_stage MEM (
@@ -301,12 +367,18 @@ module pipelined_top (
         .alu_result(ex_mem_alu_result),
         .write_data(ex_mem_write_data),
 
-        .mem_read_data(mem_rd_data)
+        .mem_read_data(mem_rd_data),
+
+        .ext_sel(core_rst),
+        .ext_we(dmem_ext_we),
+        .ext_addr(dmem_ext_addr),
+        .ext_write_data(dmem_ext_write_data),
+        .ext_read_data(dmem_ext_read_data)
     );
 
     mem_wb MEM_WB (
         .clk(clk),
-        .rst(rst),
+        .rst(core_rst),
         .stall(1'b0),
 
         .read_data_in(mem_rd_data),
@@ -317,6 +389,8 @@ module pipelined_top (
         .RegWrite_in(ex_mem_RegWrite),
         .MemToReg_in(ex_mem_MemToReg),
         .Jump_in(ex_mem_Jump),
+        .valid_in(ex_mem_valid),
+        .halt_in(ex_mem_halt),
 
 
         .read_data_out(mem_wb_mem_rd_data),
@@ -326,7 +400,9 @@ module pipelined_top (
 
         .RegWrite_out(mem_wb_RegWrite),
         .MemToReg_out(mem_wb_MemToReg),
-        .Jump_out(mem_wb_Jump)
+        .Jump_out(mem_wb_Jump),
+        .valid_out(mem_wb_valid),
+        .halt_out(mem_wb_halt)
     );
 
     wb_stage WB (
@@ -367,5 +443,26 @@ module pipelined_top (
         .stall(load_use_stall),
         .id_ex_flush(load_use_flush)
     ); 
+
+
+    // Halt flag and performance counters
+    assign dbg_pc = pc;
+
+    always @(posedge clk or posedge core_rst) begin
+        if (core_rst) begin
+            halted        <= 1'b0;
+            cycle_count   <= 32'b0;
+            instret_count <= 32'b0;
+        end
+
+        else if (!halted) begin
+            // Set in WB, so every earlier store and register write is done
+            halted      <= mem_wb_halt;
+            cycle_count <= cycle_count + 32'd1;
+
+            if (mem_wb_valid)
+                instret_count <= instret_count + 32'd1;
+        end
+    end
 
 endmodule

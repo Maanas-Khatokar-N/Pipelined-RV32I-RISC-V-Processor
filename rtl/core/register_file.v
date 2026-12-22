@@ -6,7 +6,11 @@ module register_file (
 
     input write_en,
 
-    output [31:0] read_data1, read_data2
+    output [31:0] read_data1, read_data2,
+
+    // Debug read port
+    input [4:0] dbg_addr,
+    output [31:0] dbg_data
 );
 
     reg [31:0] registers [31:0];
@@ -14,6 +18,7 @@ module register_file (
 
     assign read_data1 = (rs1 == 5'd0) ? 32'b0 : registers[rs1];
     assign read_data2 = (rs2 == 5'd0) ? 32'b0 : registers[rs2];
+    assign dbg_data   = (dbg_addr == 5'd0) ? 32'b0 : registers[dbg_addr];
 
     always @(posedge clk or posedge rst) begin
         if (rst) begin

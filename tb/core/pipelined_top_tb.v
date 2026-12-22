@@ -13,7 +13,12 @@ module pipelined_top_tb;
 
     pipelined_top dut (
         .clk(clk),
-        .rst(rst)
+        .rst(rst),
+
+        // FPGA ports not used here
+        .imem_ext_we(1'b0), .imem_ext_addr(8'b0), .imem_ext_write_data(32'b0),
+        .dmem_ext_we(1'b0), .dmem_ext_addr(8'b0), .dmem_ext_write_data(32'b0),
+        .dbg_reg_addr(5'b0)
     );
 
     always #5 clk = ~clk;

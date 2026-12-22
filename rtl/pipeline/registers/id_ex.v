@@ -19,6 +19,7 @@ module id_ex (
     input RegWrite_in, ALUSrc_in, MemRead_in, MemWrite_in,
     input MemToReg_in, Branch_in, Jump_in,
     input [1:0] ALUOp_in,
+    input valid_in,
 
     output reg [31:0] pc_out,
     output reg [31:0] pc_plus4_out,
@@ -33,7 +34,8 @@ module id_ex (
 
     output reg RegWrite_out, ALUSrc_out, MemRead_out, MemWrite_out,
     output reg MemToReg_out, Branch_out, Jump_out,
-    output reg [1:0] ALUOp_out
+    output reg [1:0] ALUOp_out,
+    output reg valid_out                // 0 = bubble
 );
 
     always @(posedge clk or posedge rst) begin
@@ -59,6 +61,7 @@ module id_ex (
             Branch_out <= 0;
             Jump_out <= 0;
             ALUOp_out <= 0;
+            valid_out <= 0;
         end
 
         else if (flush) begin
@@ -70,6 +73,7 @@ module id_ex (
             Jump_out <= 0;
             ALUSrc_out <= 0;
             ALUOp_out <= 0;
+            valid_out <= 0;
         end
 
         else if (!stall) begin
@@ -94,6 +98,7 @@ module id_ex (
             Branch_out <= Branch_in;
             Jump_out <= Jump_in;
             ALUOp_out <= ALUOp_in;
+            valid_out <= valid_in;
         end
     end
 

@@ -75,7 +75,7 @@ Data Memory        -> used for load/store data access
 
 This keeps instruction fetch and data memory access separate, avoiding structural conflicts between the IF and MEM stages.
 
-The design uses a single clock and reset. All main architectural state updates happen synchronously.
+The design uses a single clock and reset. All main architectural state updates happen synchronously. The reset input passes through a 2-flip-flop synchronizer (`reset_sync.v`).
 
 ---
 
@@ -135,6 +135,7 @@ x1-x31 -> general-purpose registers
 The register file has:
 
 * two read ports
+* one debug read port
 * one write port
 * synchronous write
 * reset support
