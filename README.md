@@ -104,6 +104,8 @@ flowchart LR
 - Data forwarding and load-use hazard handling
 - Branch and jump flushing
 - Program-level verification using `.mem` files
+- Implemented on a Zynq-7020 (Vivado, out of context): timing met at **~91 MHz** using about 3% of the LUTs
+
 ---
 
 ## 📂 Repository Structure
@@ -117,11 +119,17 @@ Pipelined-RV32I-RISC-V-Processor/
 │   │   ├── pipeline_diagram.png
 │   │   └── verification_waveform.png
 │   │
+│   ├── fpga/
+│   │   └── reports/          # Vivado OOC reports (timing, utilization, power, ...)
+│   │
 │   ├── architecture.md
 │   ├── instruction_set.md
 │   ├── pipeline_design.md
 │   ├── hazards.md
 │   └── verification.md
+│
+├── fpga/
+│   └── ooc_timing.tcl        # Vivado out-of-context synthesis + implementation flow
 │
 ├── programs/
 │   ├── array_sum.mem
@@ -391,6 +399,94 @@ The Fibonacci program was executed on the pipelined RV32I processor and verified
 <p align="center">
   <em>Figure: Fibonacci program execution waveform with input N = 7.</em>
 </p>
+
+---
+
+## 🔌 FPGA Implementation (Vivado)
+
+The pipelined core (`pipelined_top`) was synthesized, placed and routed **out of context** (no I/O pins, no AXI wrapper) with Vivado 2025.2, targeting the **Zynq-7020 (`xc7z020clg400-1`)**. The flow is scripted in [`fpga/ooc_timing.tcl`](fpga/ooc_timing.tcl), and the reports are in [`docs/fpga/reports/`](docs/fpga/reports/).
+
+### Summary
+
+<div align="center">
+
+| Metric | Result |
+|:---|:---|
+| Target device | Zynq-7020, `xc7z020clg400-1` (speed grade -1) |
+| Implementation clock | **11.0 ns (90.9 MHz)** |
+| Timing | ✅ **All constraints met**, 0 failing endpoints out of 6930 |
+| Worst setup slack (WNS) | +0.125 ns |
+| Worst hold slack (WHS) | +0.047 ns |
+| Worst pulse width slack | +4.250 ns |
+| Estimated Fmax | **~91.9 MHz** (1000 / (11.0 − 0.125)) |
+| Routing | 2408 / 2408 nets fully routed, 0 routing errors |
+| Total on-chip power | 0.138 W (0.035 W dynamic + 0.103 W device static) |
+| Junction temperature | 26.6 °C |
+
+</div>
+
+### Resource Utilization
+
+The core uses about 3% of the device. It uses no block RAM, DSP slices or clocking resources.
+
+<div align="center">
+
+| Resource | Used | Available | Util% |
+|:---|---:|---:|---:|
+| Slice LUTs | 1646 | 53200 | 3.09 |
+| ├─ LUT as logic | 1390 | 53200 | 2.61 |
+| └─ LUT as distributed RAM | 256 | 17400 | 1.47 |
+| Slice registers (flip-flops) | 1575 | 106400 | 1.48 |
+| F7 / F8 muxes | 512 / 192 | 26600 / 13300 | 1.92 / 1.44 |
+| Occupied slices | 916 | 13300 | 6.89 |
+| Block RAM | 0 | 140 | 0.00 |
+| DSP | 0 | 220 | 0.00 |
+
+</div>
+
+**Utilization by module:**
+
+<div align="center">
+
+| Module | LUTs | LUTRAM | FFs | Notes |
+|:---|---:|---:|---:|:---|
+| `register_file` (in ID) | 864 | 0 | 992 | Largest block: 31 × 32-bit registers built from flip-flops, read through LUT/F7/F8 mux trees |
+| `id_ex` | 224 | 0 | 175 | Widest pipeline register |
+| `instruction_memory` (in IF) | 145 | 128 | 0 | 256 × 32-bit, mapped to distributed RAM |
+| `data_memory` (in MEM) | 128 | 128 | 0 | 256 × 32-bit, mapped to distributed RAM |
+| `mem_wb` | 122 | 0 | 106 | |
+| `ex_mem` | 42 | 0 | 107 | |
+| `if_id` | 27 | 0 | 96 | |
+| top-level glue | 3 | 0 | 65 | Reset sync, `halted`, cycle and instret counters |
+
+</div>
+
+> The register file accounts for about **52% of the LUTs** and **63% of the flip-flops**.
+
+### Critical Path
+
+The worst setup paths (slack +0.125 ns, data path 10.49 ns, 13 to 15 logic levels) run through the EX stage and end on the pipeline register enables:
+
+```text
+EX/MEM.rd  →  forwarding unit compare  →  ALU operand mux  →  ALU adder (CARRY4 chain)
+          →  branch decision / PC select  →  flush/stall enable (fanout 166)  →  ID/EX.CE, IF/ID.CE
+```
+
+- About **73% of the delay is routing** and 27% is logic. The final enable net has a fanout of 166.
+- Forwarding, the ALU and branch resolution all fit in one EX cycle. This is the path to shorten to raise Fmax, for example by registering the branch decision or replicating the high-fanout flush/stall enable.
+- The logic-level distribution (top 1000 paths) has many endpoints at 12 to 16 levels, which shows that EX-stage logic sets the clock rate.
+
+### Running the OOC Flow
+
+From a working folder **outside** the repository, in the Vivado Tcl console:
+
+```tcl
+source <repo>/fpga/ooc_timing.tcl
+run_ooc 11                               ;# one run at an 11 ns clock
+foreach p {10.5 10.0 9.5} { run_ooc $p } ;# period sweep
+```
+
+Each run writes its reports to `docs/fpga/core_ooc/<period>ns/` and adds a row (WNS, WHS, Fmax, LUTs, FFs, worst path) to `docs/fpga/core_ooc/summary.csv`.
 
 ---
 

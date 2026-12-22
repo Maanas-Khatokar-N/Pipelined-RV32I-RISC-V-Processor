@@ -1,0 +1,40 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+-----------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.2 (win64) Build 6299465 Fri Nov 14 19:35:11 GMT 2025
+| Date         : Tue Dec 22 11:57:18 2026
+| Host         : MKN_Asus running 64-bit major release  (build 9200)
+| Command      : report_utilization -hierarchical -file K:/IIT_Dh/Projects/Pipelined-RV32I-RISC-V-Processor/docs/fpga/core_ooc/11.00ns/util_hier.rpt
+| Design       : pipelined_top
+| Device       : xc7z020clg400-1
+| Speed File   : -1
+| Design State : Physopt postRoute
+-----------------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++-------------------+--------------------+------------+------------+---------+------+------+--------+--------+------------+
+|      Instance     |       Module       | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | DSP Blocks |
++-------------------+--------------------+------------+------------+---------+------+------+--------+--------+------------+
+| pipelined_top     |              (top) |       1646 |       1390 |     256 |    0 | 1575 |      0 |      0 |          0 |
+|   (pipelined_top) |              (top) |          3 |          3 |       0 |    0 |   65 |      0 |      0 |          0 |
+|   EX_MEM          |             ex_mem |         42 |         42 |       0 |    0 |  107 |      0 |      0 |          0 |
+|   ID              |           id_stage |        864 |        864 |       0 |    0 |  992 |      0 |      0 |          0 |
+|     rf            |      register_file |        864 |        864 |       0 |    0 |  992 |      0 |      0 |          0 |
+|   ID_EX           |              id_ex |        224 |        224 |       0 |    0 |  175 |      0 |      0 |          0 |
+|   IF              |           if_stage |        178 |         50 |     128 |    0 |   32 |      0 |      0 |          0 |
+|     inst_mem      | instruction_memory |        145 |         17 |     128 |    0 |    0 |      0 |      0 |          0 |
+|   IF_ID           |              if_id |         27 |         27 |       0 |    0 |   96 |      0 |      0 |          0 |
+|   MEM             |          mem_stage |        128 |          0 |     128 |    0 |    0 |      0 |      0 |          0 |
+|     dm            |        data_memory |        128 |          0 |     128 |    0 |    0 |      0 |      0 |          0 |
+|   MEM_WB          |             mem_wb |        122 |        122 |       0 |    0 |  106 |      0 |      0 |          0 |
++-------------------+--------------------+------------+------------+---------+------+------+--------+--------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+

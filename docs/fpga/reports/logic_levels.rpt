@@ -1,0 +1,29 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.2 (win64) Build 6299465 Fri Nov 14 19:35:11 GMT 2025
+| Date         : Tue Dec 22 11:57:19 2026
+| Host         : MKN_Asus running 64-bit major release  (build 9200)
+| Command      : report_design_analysis -logic_level_distribution -file K:/IIT_Dh/Projects/Pipelined-RV32I-RISC-V-Processor/docs/fpga/core_ooc/11.00ns/logic_levels.rpt
+| Design       : pipelined_top
+| Device       : xc7z020
+| Design State : Routed
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Report Design Analysis
+
+Table of Contents
+-----------------
+1. Logic Level Distribution
+
+1. Logic Level Distribution
+---------------------------
+
++-----------------+-------------+-----+---+---+----+----+---+---+----+----+----+----+-----+----+-----+-----+
+| End Point Clock | Requirement |  1  | 2 | 3 |  4 |  5 | 7 | 8 |  9 | 10 | 11 | 12 |  13 | 14 |  15 |  16 |
++-----------------+-------------+-----+---+---+----+----+---+---+----+----+----+----+-----+----+-----+-----+
+| clk             | 11.000ns    | 454 | 1 | 9 | 41 | 32 | 1 | 2 | 13 |  6 |  3 | 61 | 111 |  1 | 102 | 163 |
++-----------------+-------------+-----+---+---+----+----+---+---+----+----+----+----+-----+----+-----+-----+
+* Columns represent the logic levels per end point clock
+** Distribution is for top worst 1000 paths
+
+
