@@ -37,7 +37,7 @@ PC + 4
 Instruction memory is internally word-indexed using:
 
 ```verilog
-memory[pc[31:2]]
+memory[pc[9:2]]
 ```
 
 ---
@@ -472,7 +472,7 @@ Only word-level memory operations are implemented.
 The data memory uses word indexing:
 
 ```verilog
-memory[addr[31:2]]
+memory[addr[9:2]]
 ```
 
 ---

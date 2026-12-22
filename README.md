@@ -55,12 +55,6 @@ flowchart LR
     style WB fill:#5f1e2a,stroke:#f38ba8,stroke-width:2px,color:#fff
 ```
 
-<div align="center">
-
-<sub>📌 *Add architecture / datapath image here later — suggested path: `docs/images/pipeline_datapath.png`*</sub>
-
-</div>
-
 <br/>
 
 <div align="center">
@@ -104,7 +98,7 @@ flowchart LR
 - Data forwarding and load-use hazard handling
 - Branch and jump flushing
 - Program-level verification using `.mem` files
-- Implemented on a Zynq-7020 (Vivado, out of context): timing met at **~91 MHz** using about 3% of the LUTs
+- Synthesized, placed and routed for a Zynq-7020 (Vivado, out of context): timing met at **~91 MHz** using about 3% of the LUTs
 
 ---
 
@@ -115,9 +109,7 @@ Pipelined-RV32I-RISC-V-Processor/
 │
 ├── docs/
 │   ├── img/
-│   │   ├── datapath.png
-│   │   ├── pipeline_diagram.png
-│   │   └── verification_waveform.png
+│   │   └── fibonacci_waveform.png
 │   │
 │   ├── fpga/
 │   │   └── reports/          # Vivado OOC reports (timing, utilization, power, ...)
@@ -250,7 +242,7 @@ The RTL is divided into reusable core blocks and pipelined processor blocks.
 | 📙 [`docs/pipeline_design.md`](docs/pipeline_design.md) | Explanation of IF, ID, EX, MEM, WB stages and pipeline registers |
 | 📕 [`docs/hazards.md`](docs/hazards.md) | Forwarding paths, load-use stall logic, branch/jump flushing |
 | 📔 [`docs/verification.md`](docs/verification.md) | Testbench strategy, program tests, expected outputs, waveform debugging |
-| 🖼️ [`docs/img/`](docs/img/) | Datapath diagrams, pipeline diagrams, screenshots, and waveform images |
+| 🖼️ [`docs/img/`](docs/img/) | Fibonacci simulation waveform |
 
 </div>
 
@@ -337,10 +329,10 @@ The processor uses separate instruction and data memories.
 Data memory is word-indexed internally using:
 
 ```verilog
-memory[addr[31:2]]
+memory[addr[9:2]]
 ```
 
-So a byte address maps to a word location as follows:
+Each memory holds 256 words, so addresses wrap every 1024 bytes. A byte address maps to a word location as follows:
 
 ```text
 Address 40  -> memory[10]
@@ -387,6 +379,25 @@ The processor is verified through individual module tests, top-level processor t
 | `forwarding_stress.mem` | Back-to-back dependencies and forwarding paths            |
 
 </div>
+
+## Simulated CPI
+
+These cycle counts come from the core's own `cycle_count` and `instret_count` outputs in simulation (`run_fpga_ports.sh`). The final `jal x0, 0` is included.
+
+<div align="center">
+
+| Program | Cycles | Instructions | CPI |
+|:---|---:|---:|---:|
+| `fibonacci.mem` (N = 7) | 69 | 49 | 1.41 |
+| `fibonacci.mem` (N = 10) | 93 | 67 | 1.39 |
+| `array_sum.mem` | 49 | 32 | 1.53 |
+| `gcd_subtraction.mem` | 43 | 26 | 1.65 |
+| `max_array.mem` | 53 | 33 | 1.61 |
+| `forwarding_stress.mem` | 17 | 13 | 1.31 |
+
+</div>
+
+Filling the pipeline costs 4 cycles per run, each taken branch or jump costs 2, and each load-use stall costs 1.
 
 ## Fibonacci Program Verification
 
@@ -498,13 +509,14 @@ Each run writes its reports to `docs/fpga/core_ooc/<period>ns/` and adds a row (
 | -------------- | ----------------------------------- |
 | Icarus Verilog | Compile and run Verilog simulations |
 | GTKWave        | View generated VCD waveforms        |
+| Verilator      | Lint the RTL (`run_lint.sh` only)   |
 | Bash           | Run simulation scripts              |
 
 Install on Ubuntu or WSL:
 
 ```bash
 sudo apt update
-sudo apt install iverilog gtkwave
+sudo apt install iverilog gtkwave verilator
 ```
 
 Clone the repository:
@@ -529,8 +541,10 @@ chmod +x sim/scripts/*.sh
 | GCD by Subtraction | `./sim/scripts/run_gcd_subtraction.sh`   |
 | Maximum in Array   | `./sim/scripts/run_max_array.sh`         |
 | Forwarding Stress  | `./sim/scripts/run_forwarding_stress.sh` |
+| FPGA Ports and CPI | `./sim/scripts/run_fpga_ports.sh`        |
+| Verilator Lint     | `./sim/scripts/run_lint.sh`              |
 
-Each script compiles the RTL, runs the corresponding testbench, and prints the verification result in the terminal.
+Each test script compiles the RTL, runs the corresponding testbench, and prints the verification result in the terminal. The lint script checks the RTL without running a simulation.
 
 <details>
 <summary><b>🧫 Run Core Testbenches Manually</b></summary>

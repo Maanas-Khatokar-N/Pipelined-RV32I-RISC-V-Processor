@@ -108,7 +108,7 @@ Instruction memory stores the program instructions.
 The processor uses 32-bit instructions. Since the PC is byte-addressed and instruction memory is word-indexed, the memory is accessed using:
 
 ```verilog
-memory[pc[31:2]]
+memory[pc[9:2]]
 ```
 
 So:
@@ -240,7 +240,7 @@ address = base_register + immediate
 Like instruction memory, data memory is accessed using word indexing:
 
 ```verilog
-memory[addr[31:2]]
+memory[addr[9:2]]
 ```
 
 ---

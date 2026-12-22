@@ -6,7 +6,7 @@ echo "Running FPGA Port Test"
 echo "================================"
 echo ""
 
-cd ../..
+cd "$(dirname "$0")/../.." || exit 1
 
 mkdir -p sim/build
 mkdir -p sim/waveforms

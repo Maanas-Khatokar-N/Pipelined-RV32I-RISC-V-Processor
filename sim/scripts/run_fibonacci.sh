@@ -6,8 +6,8 @@ echo "Running Fibonacci Test"
 echo "================================"
 echo ""
 
-# Go to repo root from sim/scripts
-cd ../..
+# Go to repo root (works from any folder)
+cd "$(dirname "$0")/../.." || exit 1
 
 # Create output folders
 mkdir -p sim/build

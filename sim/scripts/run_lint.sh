@@ -6,7 +6,7 @@ echo "Running Verilator Lint"
 echo "================================"
 echo ""
 
-cd ../..
+cd "$(dirname "$0")/../.." || exit 1
 
 # single_cycled_top.v is a separate top, so it is not linted here
 verilator --lint-only -Wall --top-module pipelined_top \
